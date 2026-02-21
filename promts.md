@@ -1,0 +1,1 @@
+ I want rtx 3060 to generate 3d models for the company website the current machine crashes because spec's isn't enough
