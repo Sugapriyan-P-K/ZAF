@@ -5,3 +5,5 @@ google-search-results
 langgraph
 pydantic
 python-dotenv
+streamlit
+httpx
