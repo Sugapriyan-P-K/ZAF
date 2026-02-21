@@ -32,9 +32,17 @@ st.set_page_config(
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
 
     /* ── Global Reset ── */
     * { font-family: 'Inter', sans-serif !important; }
+
+    /* ── Preserve Material Icons for Streamlit internals ── */
+    .material-symbols-rounded,
+    [data-testid="stExpanderToggleIcon"] span,
+    [class*="material"] {
+        font-family: 'Material Symbols Rounded', sans-serif !important;
+    }
     
     .stApp {
         background: linear-gradient(135deg, #0a1628 0%, #0d1f3c 50%, #0a1628 100%);
@@ -303,6 +311,23 @@ st.markdown("""
     }
     [data-testid="stChatMessage"]:hover {
         border-color: rgba(0, 212, 255, 0.15) !important;
+    }
+
+    /* ── Fix chat avatar rendering ── */
+    [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-user"],
+    [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-assistant"] {
+        display: none !important;
+    }
+    [data-testid="stChatMessage"] .stChatMessageAvatarContainer {
+        overflow: hidden !important;
+        border-radius: 50% !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        min-height: 36px !important;
+        max-height: 36px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
 
     /* ── Chat Input ── */
@@ -760,7 +785,8 @@ with tab_chat:
     with chat_col:
         # Display chat
         for msg in st.session_state.messages:
-            with st.chat_message(msg["role"]):
+            avatar = "👤" if msg["role"] == "user" else "🤖"
+            with st.chat_message(msg["role"], avatar=avatar):
                 if msg["role"] == "assistant" and msg.get("agent"):
                     st.markdown(get_agent_badge_html(msg["agent"]), unsafe_allow_html=True)
                 st.markdown(msg["content"])
@@ -768,7 +794,7 @@ with tab_chat:
         # Chat input
         if prompt := st.chat_input("What do you need? (e.g., 'I want an RTX 3060 for 3D modeling')"):
             st.session_state.messages.append({"role": "user", "content": prompt})
-            with st.chat_message("user"):
+            with st.chat_message("user", avatar="👤"):
                 st.markdown(prompt)
 
             # Call the graph
@@ -806,7 +832,7 @@ with tab_chat:
                             "user": st.session_state.selected_user
                         })
 
-                    with st.chat_message("assistant"):
+                    with st.chat_message("assistant", avatar="🤖"):
                         st.markdown(get_agent_badge_html(active_agent), unsafe_allow_html=True)
                         st.markdown(response_content)
 
@@ -817,14 +843,22 @@ with tab_chat:
                 st.rerun()
 
     with debug_col:
-        st.markdown('<div class="section-title">🔍 Debug Logs</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-title">Debug Logs</div>', unsafe_allow_html=True)
         if st.session_state.debug_logs:
             for log in reversed(st.session_state.debug_logs[-10:]):
                 agent_key = log["agent"]
                 badge = get_agent_badge_html(agent_key)
-                with st.expander(f"⏱ {log['time']} — {AGENT_MAP.get(agent_key, ('','System',''))[1]}", expanded=False):
-                    st.markdown(badge, unsafe_allow_html=True)
-                    st.markdown(f"<div style='font-size: 0.85rem; color: #94a3b8;'>{log['message'][:500]}</div>", unsafe_allow_html=True)
+                agent_display = AGENT_MAP.get(agent_key, (">", "System", ""))[1]
+                truncated_msg = log['message'][:200].replace('<', '&lt;').replace('>', '&gt;')
+                st.markdown(f"""
+                    <div class="glass-card" style="padding: 12px 16px; margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            {badge}
+                            <span style="font-size: 0.7rem; color: #475569;">{log['time']}</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4;">{truncated_msg}</div>
+                    </div>
+                """, unsafe_allow_html=True)
         else:
             st.markdown("<div style='color: #475569; font-size: 0.85rem; text-align: center; padding: 20px;'>No logs yet. Start a conversation!</div>", unsafe_allow_html=True)
 
